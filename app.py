@@ -13,6 +13,9 @@ app = Flask('conversion')
 
 def predict():
     customer = request.get_json()
+    income = customer.get('annual_income')
+    if not isinstance(income, (int, float)) or income < 0:
+        return jsonify({'error': 'annual_income must be a number, 0 or more'}), 400
 
     X = dv.transform([customer])
     y_pred = model.predict_proba(X)[0,1]
@@ -26,4 +29,4 @@ def predict():
     return jsonify(result)
 
 if __name__ == "__main__":
-    app.run(debug=True, host = '0.0.0.0', port= 9696)
+    app.run(debug=False, host = '0.0.0.0', port= 9696)
