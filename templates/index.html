@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead conversion predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme:light dark; --bg:#fff; --side:#f7f7f8; --ink:#111113; --muted:#6b6b73; --line:#e6e6e9; --field:#fff; --on:#0b7a53; --off:#e4e4e8; --ease:cubic-bezier(.23,1,.32,1); }
+  @media (prefers-color-scheme:dark) { :root { --bg:#0c0c0e; --side:#131316; --ink:#ededf0; --muted:#8d8d96; --line:#232328; --field:#1a1a1e; --on:#3ecf8e; --off:#26262c; } }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:14px/1.5 Geist, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  .app { display:grid; min-height:100vh; }
+  @media (min-width:820px) { .app { grid-template-columns:400px 1fr; } }
+  form { background:var(--side); border-right:1px solid var(--line); padding:28px 24px; display:grid; gap:14px; align-content:start; }
+  h1 { font-size:15px; font-weight:600; }
+  h2 { font-size:13px; font-weight:500; color:var(--muted); margin-top:14px; }
+  .row { display:grid; grid-template-columns:130px minmax(0,1fr); align-items:center; gap:12px; }
+  select, input[type=number] { width:100%; height:36px; font:inherit; color:var(--ink); background:var(--field); border:1px solid var(--line); border-radius:8px; padding:0 10px; font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:var(--on); }
+  :focus-visible { outline:2px solid var(--on); outline-offset:2px; }
+  output { font-variant-numeric:tabular-nums; color:var(--muted); }
+  section { padding:clamp(28px,6vw,72px); display:grid; align-content:center; justify-items:start; gap:24px; max-width:720px; width:100%; margin:auto; }
+  #percent { font-size:clamp(72px,12vw,128px); font-weight:600; line-height:1; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
+  #verdict { font-size:18px; color:var(--muted); margin-top:-12px; }
+  #dots { display:grid; grid-template-columns:repeat(20,1fr); gap:6px; width:100%; max-width:480px; }
+  #dots i { aspect-ratio:1; border-radius:50%; background:var(--off); transition:background-color 220ms var(--ease); }
+  #dots i.on { background:var(--on); }
+  ul { list-style:none; padding:0; width:100%; max-width:480px; }
+  li { display:flex; justify-content:space-between; gap:16px; padding:11px 0; border-top:1px solid var(--line); }
+  li button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; transition:transform 140ms var(--ease); }
+  li button:active { transform:scale(.97); }
+  @media (hover:hover) { li button:hover { text-decoration:underline; text-underline-offset:3px; } }
+  li b { color:var(--on); font-weight:500; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .note { font-size:12px; color:var(--muted); max-width:52ch; }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <form id="lead">
+    <h1>Lead conversion predictor</h1>
+    <h2>Who they are</h2>
+    {% for field, options in choices.items() %}
+    <label class="row">{{ field.replace('_', ' ') | capitalize }}
+      <select name="{{ field }}">
+        {% for option in options %}<option value="{{ option }}">{{ 'Unknown' if option == 'NA' else option.replace('_', ' ') | capitalize }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+    <label class="row">Annual income <input type="number" name="annual_income" min="0" step="1000" value="50000" required></label>
+    <h2>How engaged they are</h2>
+    <label class="row">Courses viewed <input type="number" name="number_of_courses_viewed" min="0" value="3" required></label>
+    <label class="row">Interactions <input type="number" name="interaction_count" min="0" value="3" required></label>
+    <label class="row"><span>Lead score <output id="score"></output></span><input type="range" name="lead_score" min="0" max="1" step="0.01" value="0.5"></label>
+  </form>
+
+  <section>
+    <p id="percent">–</p>
+    <p id="verdict" role="status">Calculating…</p>
+    <div id="dots" aria-hidden="true"></div>
+    <div style="width:100%">
+      <h2>What would raise it</h2>
+      <ul id="ideas"></ul>
+    </div>
+    <p class="note">Each line changes one detail and asks the model again. It shows what the model associates with conversion, not proof that the change causes it.</p>
+  </section>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const form = $('lead');
+  const numbers = ['number_of_courses_viewed', 'annual_income', 'interaction_count', 'lead_score'];
+  const words = (text) => String(text).replace(/_/g, ' ').replace(/^number of /, '');
+  const dots = Array.from({ length: 100 }, () => $('dots').appendChild(document.createElement('i')));
+  let timer, latest = 0;
+
+  async function predict() {
+    const ticket = ++latest;                       // ignore answers that arrive late
+    const customer = Object.fromEntries(new FormData(form));
+    numbers.forEach((n) => customer[n] = customer[n] === '' ? null : Number(customer[n]));
+    try {
+      const response = await fetch('/predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(customer) });
+      const data = await response.json();
+      if (ticket !== latest) return;
+      if (!response.ok) throw new Error(data.error);
+      show(data);
+    } catch (error) {
+      if (ticket !== latest) return;
+      $('percent').textContent = '–';
+      $('verdict').textContent = error.message;
+      dots.forEach((d) => d.className = '');
+      $('ideas').replaceChildren();
+    }
+  }
+
+  function show(data) {
+    const percent = Math.round(data.conversion_probability * 100);
+    $('percent').textContent = percent + '%';
+    $('verdict').textContent = data.conversion ? 'Likely to convert' : 'Unlikely to convert';
+    dots.forEach((d, i) => d.className = i < percent ? 'on' : '');
+    const items = data.what_if.map((idea) => {
+      const li = document.createElement('li');
+      const button = document.createElement('button');
+      const gain = document.createElement('b');
+      button.type = 'button';
+      button.textContent = `Set ${words(idea.field)} to ${words(idea.value)}`;
+      button.onclick = () => { form.elements[idea.field].value = idea.value; update(); };
+      const points = Math.max(1, Math.round(idea.gain * 100));
+      gain.textContent = `+${points} ${points === 1 ? 'pt' : 'pts'}`;
+      li.append(button, gain);
+      return li;
+    });
+    $('ideas').replaceChildren(...(items.length ? items : [Object.assign(document.createElement('li'), { textContent: 'No single change raises it noticeably.' })]));
+  }
+
+  function update() {
+    $('score').textContent = Number(form.lead_score.value).toFixed(2);
+    clearTimeout(timer);
+    timer = setTimeout(predict, 150);
+  }
+
+  form.addEventListener('input', update);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  update();
+</script>
+</body>
+</html>
