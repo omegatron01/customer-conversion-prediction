@@ -6,94 +6,75 @@
 <title>Lead conversion predictor</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme:light; --bg:#f3f6f8; --card:#fff; --ink:#17232b; --muted:#66747f; --line:#e8edf0; --teal:#0e7c6b; --soft:#e4f3f0; --shadow:0 1px 2px rgba(20,45,60,.04),0 8px 24px rgba(20,45,60,.05); --ease:cubic-bezier(.23,1,.32,1); }
+  :root { color-scheme:light; --bg:#f6f7f7; --card:#fff; --ink:#1f2d2a; --muted:#6b7b77; --line:#e6ecea; --teal:#2f8f6f; --soft:#e5f2ed; --shadow:0 6px 20px rgba(25,60,50,.07); --ease:cubic-bezier(.23,1,.32,1); }
   * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--ink); font:14px/1.5 "Plus Jakarta Sans", system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
-  nav { background:var(--card); border-bottom:1px solid var(--line); }
-  nav div, main { max-width:1080px; margin:auto; padding-inline:20px; }
-  nav div { display:flex; align-items:center; justify-content:space-between; height:60px; }
-  nav strong { display:flex; align-items:center; gap:10px; font-size:15px; }
-  nav strong i { width:24px; height:24px; border-radius:7px; background:var(--teal); }
-  nav a { color:var(--muted); text-decoration:none; font-weight:500; }
-  main { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:18px; padding-block:24px 40px; }
-  .card { background:var(--card); border-radius:12px; box-shadow:var(--shadow); padding:22px; grid-column:span 12; }
-  h2 { font-size:14px; font-weight:700; margin-bottom:12px; }
+  body { background:var(--bg); color:var(--ink); font:14px/1.45 "Plus Jakarta Sans", system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  form { display:grid; min-height:100vh; }
+  aside { background:var(--teal); color:#fff; padding:20px; display:grid; gap:9px; align-content:start; }
+  aside h1 { font-size:17px; margin-bottom:4px; }
+  aside label { display:grid; grid-template-columns:104px minmax(0,1fr); align-items:center; gap:10px; font-size:12.5px; }
+  select, input[type=number] { width:100%; height:36px; font:inherit; color:var(--ink); background:#fff; border:0; border-radius:8px; padding:0 10px; }
+  input[type=range] { width:100%; accent-color:#fff; }
+  aside a { color:#fff; margin-top:8px; font-size:12.5px; }
+  main { padding:22px; display:grid; gap:18px; align-content:start; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); }
+  header { grid-column:1 / -1; }
+  header h2 { font-size:20px; margin:0; }
   small { display:block; color:var(--muted); font-size:12px; }
-  .hero { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px; }
-  #verdict { font-size:22px; font-weight:700; letter-spacing:-.01em; margin:4px 0; }
-  .donut { position:relative; width:140px; }
+  .card { background:var(--card); border-radius:12px; box-shadow:var(--shadow); padding:18px; }
+  h2 { font-size:14px; font-weight:700; margin-bottom:10px; }
+  .big { font-size:22px; font-weight:700; letter-spacing:-.01em; margin-bottom:4px; }
+  .donut { position:relative; width:170px; margin:18px auto 0; }
   .donut svg { display:block; transform:rotate(-90deg); }
-  .donut circle { fill:none; stroke-width:11; stroke:var(--soft); }
+  .donut circle { fill:none; stroke-width:12; stroke:var(--soft); }
   #arc { stroke:var(--teal); stroke-linecap:round; stroke-dasharray:100; stroke-dashoffset:100; transition:stroke-dashoffset 280ms var(--ease); }
-  #percent { position:absolute; inset:0; display:grid; place-items:center; font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; }
-  .next { background:var(--teal); color:#fff; }
-  .next p { min-height:3em; margin-bottom:14px; }
+  #percent { position:absolute; inset:0; display:grid; place-items:center; font-size:34px; font-weight:700; font-variant-numeric:tabular-nums; }
   button { font:inherit; font-weight:600; border:0; border-radius:8px; cursor:pointer; transition:transform 140ms var(--ease); }
   button:active { transform:scale(.97); }
-  #apply { background:#fff; color:var(--teal); padding:9px 16px; }
-  #apply:disabled { opacity:.6; cursor:default; }
-  .stat { grid-column:span 6; }
-  .stat input[type=number] { width:100%; border:0; border-bottom:2px solid var(--line); background:transparent; color:inherit; font-family:inherit; font-size:22px; font-weight:700; line-height:1.6; font-variant-numeric:tabular-nums; margin-top:6px; }
-  .stat input[type=range] { width:100%; accent-color:var(--teal); margin-top:12px; }
-  output { font-size:22px; font-weight:700; }
-  .rows button { display:grid; grid-template-columns:110px 1fr 44px; align-items:center; gap:14px; width:100%; background:none; color:inherit; padding:12px 8px; border-top:1px solid var(--line); border-radius:0; font-weight:500; text-align:left; }
-  .rows button[aria-pressed=true] { background:var(--soft); font-weight:700; }
-  .rows span { height:6px; border-radius:6px; background:var(--soft); overflow:hidden; }
-  .rows i { display:block; height:100%; background:var(--teal); }
+  #apply { background:var(--teal); color:#fff; padding:7px 16px; margin-top:8px; }
+  #apply:disabled { opacity:.5; cursor:default; }
+  .rows button { display:grid; grid-template-columns:96px 1fr 38px; align-items:center; gap:10px; width:100%; background:none; color:inherit; padding:11px 6px; font-weight:500; font-size:13px; text-align:left; }
+  .rows button[aria-pressed=true] { background:var(--teal); color:#fff; }
+  .rows span { height:5px; border-radius:5px; background:var(--soft); overflow:hidden; }
+  .rows i { display:block; height:100%; background:#7cc3aa; }
   .rows b { text-align:right; font-variant-numeric:tabular-nums; }
-  label.field { display:grid; grid-template-columns:130px minmax(0,1fr); align-items:center; gap:10px; margin-bottom:10px; color:var(--muted); }
-  select { height:38px; font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:0 10px; }
   :focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
-  .next :focus-visible { outline-color:#fff; }
-  ul { list-style:none; padding:0; margin-bottom:10px; }
-  li { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--line); }
+  aside :focus-visible { outline-color:#fff; }
+  ul { list-style:none; padding:0; margin-bottom:12px; }
+  li { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); }
   li b { color:var(--teal); white-space:nowrap; }
-  @media (min-width:800px) { .hero { grid-column:span 8; } .next { grid-column:span 4; } .stat { grid-column:span 3; } .wide { grid-column:span 7; align-self:start; } .side { grid-column:span 5; } }
+  @media (min-width:800px) { form { grid-template-columns:290px 1fr; } }
+  @media (min-width:1100px) { main { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
 <body>
-<nav><div><strong><i></i>Lead conversion</strong><a href="https://github.com/omegatron01/Customer-Conversion-Prediction">GitHub</a></div></nav>
-
 <form id="lead">
+<aside>
+  <h1>Lead conversion</h1>
+  {% for field, options in choices.items() %}
+  <label>{{ field.replace('_', ' ') | capitalize }}
+    <select name="{{ field }}">{% for option in options %}<option value="{{ option }}">{{ 'Unknown' if option == 'NA' else option.replace('_', ' ') | capitalize }}</option>{% endfor %}</select>
+  </label>
+  {% endfor %}
+  <label>Courses viewed <input type="number" name="number_of_courses_viewed" min="0" value="3"></label>
+  <label>Interactions <input type="number" name="interaction_count" min="0" value="3"></label>
+  <label>Annual income <input type="number" name="annual_income" min="0" step="1000" value="50000"></label>
+  <label><span>Lead score <output id="score">0.50</output></span><input type="range" name="lead_score" min="0" max="1" step="0.01" value="0.5"></label>
+  <a href="https://github.com/omegatron01/Customer-Conversion-Prediction">View code on GitHub</a>
+</aside>
 <main>
-  <section class="card hero">
-    <div role="status">
-      <small>Current estimate</small>
-      <p id="verdict">Calculating…</p>
-      <small>Change any detail and the estimate updates.</small>
-    </div>
+  <header><h2>Dashboard</h2><small>Change a detail on the lead and everything updates.</small></header>
+  <section class="card" role="status"><small>Verdict</small><p class="big" id="verdict">Calculating…</p><small>50% or more counts as likely.</small></section>
+  <section class="card"><small>Best next step</small><p id="best">–</p><button type="button" id="apply" disabled>Try it</button></section>
+  <section class="card"><small>Strongest source for this lead</small><p class="big" id="top">–</p><small id="topnote"></small></section>
+  <section class="card"><h2>By lead source</h2><div class="rows" id="sources"></div></section>
+  <section class="card"><h2>Chance to convert</h2>
     <div class="donut">
       <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="arc" cx="60" cy="60" r="52" pathLength="100"/></svg>
       <p id="percent">–</p>
     </div>
   </section>
-  <section class="card next">
-    <h2>Best next step</h2>
-    <p id="best">–</p>
-    <button type="button" id="apply" disabled>Try it</button>
-  </section>
-
-  <label class="card stat"><small>Courses viewed</small><input type="number" name="number_of_courses_viewed" min="0" value="3"></label>
-  <label class="card stat"><small>Interactions</small><input type="number" name="interaction_count" min="0" value="3"></label>
-  <label class="card stat"><small>Annual income</small><input type="number" name="annual_income" min="0" step="1000" value="50000"></label>
-  <label class="card stat"><small>Lead score</small><output id="score">0.50</output><input type="range" name="lead_score" min="0" max="1" step="0.01" value="0.5"></label>
-
-  <section class="card wide">
-    <h2>This lead, by source</h2>
-    <div class="rows" id="sources"></div>
-  </section>
-  <section class="card side">
-    <h2>Lead profile</h2>
-    {% for field, options in choices.items() %}
-    <label class="field">{{ field.replace('_', ' ') | capitalize }}
-      <select name="{{ field }}">{% for option in options %}<option value="{{ option }}">{{ 'Unknown' if option == 'NA' else option.replace('_', ' ') | capitalize }}</option>{% endfor %}</select>
-    </label>
-    {% endfor %}
-    <h2 style="margin-top:20px">Other ways to raise it</h2>
-    <ul id="ideas"></ul>
-    <small>Estimates show what the model associates with conversion, not what causes it.</small>
-  </section>
+  <section class="card"><h2>Other ways to raise it</h2><ul id="ideas"></ul><small>Estimates show what the model associates with conversion, not what causes it.</small></section>
 </main>
 </form>
 
@@ -126,6 +107,8 @@
       $('percent').textContent = '–';
       $('arc').style.strokeDashoffset = 100;
       $('best').textContent = '–';
+      $('top').textContent = '–';
+      $('topnote').textContent = '';
       $('apply').disabled = true;
       $('sources').replaceChildren();
       $('ideas').replaceChildren();
@@ -137,6 +120,10 @@
     $('percent').textContent = percent + '%';
     $('arc').style.strokeDashoffset = 100 - percent;
     $('verdict').textContent = data.conversion ? 'Likely to convert' : 'Unlikely to convert';
+
+    const [source, p] = data.by_source[0];
+    $('top').textContent = title(source);
+    $('topnote').textContent = `${Math.round(p * 100)}% if the lead came this way`;
 
     best = data.what_if[0];
     $('best').textContent = best ? `${phrase(best)} for ${points(best)}.` : 'No single change raises the estimate noticeably.';
