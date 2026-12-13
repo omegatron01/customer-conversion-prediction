@@ -1,68 +1,82 @@
-# Customer Conversion Prediction Model 
+# Lead conversion predictor
 
-This project is a containerized Machine Learning service. It predicts whether a client will subscribe to a term deposit (conversion) based on their profile and interactions.
+Estimates how likely a lead is to sign up for a course, and shows which single change would raise that estimate.
 
-## Project Structure
+**Live demo:** https://customer-conversion-prediction.vercel.app
 
-* `Dockerfile`: Instructions to build the Linux-based container with Python 3.11 and Gunicorn.
-* `predict.py`: Flask application that loads the model and serves predictions.
-* `model_1.0.bin`: The trained machine learning model (saved via pickle).
-* `requirements.txt`: Python dependencies (Flask, Scikit-Learn, Gunicorn, etc.).
-* `predict_test.py`: A script to send a test request to the running container.
+![Screenshot of the app](docs/screenshot.png)
 
-## How to Run (with Docker)
+## What it does
 
-### 1. Build the Image
-Run the following command in the project root:
+- Predicts conversion probability from eight details about a lead, updating as you type
+- Suggests up to three changes that would raise the estimate
+- Rejects missing or invalid input with a clear error message
 
-docker build -t zoomcamp-model .
+## Model
 
-### 2. Run the Container
-Start the container and map port 9696:
+Logistic regression (`C=1.0`) with one-hot encoding through `DictVectorizer`.
 
-docker run -it -p 9696:9696 zoomcamp-model
+| Measure | ROC AUC |
+|---|---|
+| 5-fold cross-validation | 0.822 ± 0.036 |
+| Held-out test set (20%) | 0.817 |
 
-Note: The container uses Gunicorn as the production server.
+The data is the [course lead scoring dataset](https://raw.githubusercontent.com/alexeygrigorev/datasets/master/course_lead_scoring.csv): 1,462 leads, of which about 62% converted.
 
-## How to Test
-Once the container is running, open a separate terminal and run the test script:
+## Built with
 
-python predict_test.py
+Python, scikit-learn, Flask, HTML/CSS/JavaScript, Docker, Vercel
 
-Sample Request Payload
-The model expects a JSON object similar to this:
+## Run it locally
 
+```bash
+git clone https://github.com/omegatron01/Customer-Conversion-Prediction.git
+cd Customer-Conversion-Prediction
+python -m venv venv
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
 
+Then open http://127.0.0.1:9696.
+
+With Docker:
+
+```bash
+docker build -t lead-predictor .
+docker run -p 9696:9696 lead-predictor
+```
+
+## API
+
+`POST /predict`
+
+```json
 {
   "lead_source": "events",
-  "industry" : "healthcare",
-  "number_of_courses_viewed" : 5,
-  "annual_income" : 78796.0,
-  "employment_status" : "unemployed", 
-  "location" : "australia",
-  "interaction_count" : 3,
-  "lead_score" : 0.69 
-  }
-
-
-Sample Response
-The API returns the probability of conversion:
-
-{
-  "conversion": true,
-  "conversion_probability": 0.8269
+  "industry": "healthcare",
+  "employment_status": "unemployed",
+  "location": "australia",
+  "number_of_courses_viewed": 5,
+  "annual_income": 78796,
+  "interaction_count": 3,
+  "lead_score": 0.69
 }
+```
 
-## Local Development (Without Docker)
+The response contains `conversion_probability` (about 0.827 here), `conversion` (true at 0.5 or above) and `what_if` (suggested changes). Invalid input returns status 400 with an `error` message.
 
-If you wish to run it locally without Docker:
+## Retrain the model
 
-Create a virtual environment: 
+Download the dataset into the project folder as `course_lead_scoring.csv`, then:
 
-python -m venv venv
+```bash
+pip install pandas
+python source_file.py
+```
 
-Activate it: source venv/bin/activate (Linux/Mac) or venv\Scripts\activate (Windows)
+## Limitations
 
-Install dependencies: pip install -r requirements.txt
-
-Run the app: python predict.py
+- The dataset is small, so scores vary between cross-validation folds.
+- The model was not tuned, and the 0.5 threshold was not chosen against business costs.
+- Suggestions show what the model associates with conversion. They do not prove that a change will cause it.
