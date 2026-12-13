@@ -71,6 +71,13 @@ def what_if(customer, current):
     return sorted(best.values(), key=lambda c: c['gain'], reverse=True)[:3]
 
 
+def by_source(customer):
+    """The same lead, scored as if it came from each lead source."""
+    sources = [s for s in CHOICES['lead_source'] if s != 'NA']
+    scores = score([{**customer, 'lead_source': s} for s in sources])
+    return sorted(([s, float(p)] for s, p in zip(sources, scores)), key=lambda x: x[1], reverse=True)
+
+
 @app.route('/')
 def home():
     return render_template('index.html', choices=CHOICES)
@@ -88,6 +95,7 @@ def predict():
 
     return jsonify({
         'what_if': what_if(customer, y_pred),
+        'by_source': by_source(customer),
         'conversion_probability': float(y_pred),
         'conversion': bool(y_pred >= 0.5),
     })
